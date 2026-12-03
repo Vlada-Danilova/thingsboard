@@ -364,6 +364,21 @@ class NotificationTargetApiSpecTest {
             assertThat(node.isMissingNode()).as("target of " + ref).isFalse();
             assertThat(++depth).as("reference chain of " + ref).isLessThan(20);
         }
+        return unwrapNullable(node);
+    }
+
+    /** An OpenAPI 3.1 nullable wrapper, oneOf or anyOf of one schema and {type: 'null'}, is that schema. */
+    private static JsonNode unwrapNullable(JsonNode node) {
+        for (String composition : List.of("oneOf", "anyOf")) {
+            JsonNode parts = node.path(composition);
+            if (parts.isArray() && parts.size() == 2) {
+                for (int i = 0; i < 2; i++) {
+                    if ("null".equals(parts.get(1 - i).path("type").asText()) && !parts.get(i).path("type").asText().equals("null")) {
+                        return resolve(parts.get(i));
+                    }
+                }
+            }
+        }
         return node;
     }
 
@@ -387,6 +402,9 @@ class NotificationTargetApiSpecTest {
             result.add(type.asText());
         }
         resolved.path("allOf").forEach(part -> result.addAll(types(part)));
+        if (result.isEmpty() && resolved.path("const").isTextual()) {
+            result.add("string");
+        }
         return result;
     }
 
