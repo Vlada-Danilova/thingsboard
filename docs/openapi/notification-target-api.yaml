@@ -1,0 +1,406 @@
+#
+# SPDX-FileCopyrightText: Copyright ThingsBoard, Inc.
+# SPDX-License-Identifier: BUSL-1.1
+#
+openapi: 3.1.0
+info:
+  title: ThingsBoard REST API
+  description: ThingsBoard IoT platform REST API documentation.
+  contact:
+    name: ThingsBoard, Inc.
+    url: https://thingsboard.io
+    email: info@thingsboard.io
+  license:
+    name: Apache License Version 2.0
+    url: https://github.com/thingsboard/thingsboard/blob/master/LICENSE
+  version: 4.4.1
+tags:
+- name: notification-target-controller
+  description: Notification Target Controller
+paths:
+  /api/notification/target:
+    post:
+      tags:
+      - notification-target-controller
+      summary: Save notification target (saveNotificationTarget)
+      description: |-
+        Creates or updates notification target.
+
+        Available `configuration` types are `PLATFORM_USERS` and `SLACK`.
+        For `PLATFORM_USERS` the `usersFilter` must be specified. For tenant, there are following users filter types available: `USER_LIST`, `CUSTOMER_USERS`, `USER_GROUP_LIST`, `TENANT_ADMINISTRATORS`, `USER_ROLE`, `ALL_USERS`, `ORIGINATOR_ENTITY_OWNER_USERS`, `AFFECTED_USER`.
+        For sysadmin: `TENANT_ADMINISTRATORS`, `AFFECTED_TENANT_ADMINISTRATORS`, `SYSTEM_ADMINISTRATORS`, `ALL_USERS`.
+
+        Here is an example of tenant-level notification target to send notification to customer's users:
+        ```json
+        {
+          "name": "Users of Customer A",
+          "configuration": {
+            "type": "PLATFORM_USERS",
+            "usersFilter": {
+              "type": "CUSTOMER_USERS",
+              "customerId": "32499a20-d785-11ed-a06c-21dd57dd88ca"
+            },
+            "description": "Users of Customer A"
+          }
+        }
+        ```
+
+        Available for users with 'SYS_ADMIN' or 'TENANT_ADMIN' authority.
+      operationId: saveNotificationTarget
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationTarget'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationTarget'
+  /api/notification/target/{id}:
+    get:
+      tags:
+      - notification-target-controller
+      summary: Get notification target by id (getNotificationTargetById)
+      description: |-
+        Fetches notification target by id.
+
+        Available for users with 'SYS_ADMIN' or 'TENANT_ADMIN' authority.
+      operationId: getNotificationTargetById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationTarget'
+  /api/notification/targets:
+    get:
+      tags:
+      - notification-target-controller
+      summary: Get notification targets (getNotificationTargets)
+      description: "Returns the page of notification targets owned by sysadmin or tenant.\n\nYou can specify parameters to filter the results. The result is wrapped with PageData object that allows you to iterate over result set using pagination. See response schema for more details. \n\nAvailable for users with 'SYS_ADMIN' or 'TENANT_ADMIN' authority."
+      operationId: getNotificationTargets
+      parameters:
+      - name: pageSize
+        in: query
+        description: Maximum amount of entities in a one page
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: page
+        in: query
+        description: Sequence number of page starting from 0
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: textSearch
+        in: query
+        description: Case-insensitive 'substring' filed based on the target's name
+        schema:
+          type: string
+      - name: sortProperty
+        in: query
+        description: Property of entity to sort by
+        schema:
+          type: string
+      - name: sortOrder
+        in: query
+        description: Sort order. ASC (ASCENDING) or DESC (DESCENDING)
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageData_NotificationTarget'
+components:
+  schemas:
+    PageData_NotificationTarget:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationTarget'
+        totalPages:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        hasNext:
+          type: boolean
+    NotificationTarget:
+      type: object
+      required:
+      - name
+      - configuration
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationTargetId'
+        createdTime:
+          type: integer
+          format: int64
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        name:
+          type: string
+        configuration:
+          $ref: '#/components/schemas/NotificationTargetConfig'
+        externalId:
+          $ref: '#/components/schemas/NotificationTargetId'
+    NotificationTargetId:
+      type: object
+      required:
+      - entityType
+      - id
+      properties:
+        entityType:
+          type: string
+          enum:
+          - NOTIFICATION_TARGET
+        id:
+          type: string
+          format: uuid
+    TenantId:
+      type: object
+      required:
+      - entityType
+      - id
+      properties:
+        entityType:
+          type: string
+          enum:
+          - TENANT
+        id:
+          type: string
+          format: uuid
+    NotificationTargetConfig:
+      type: object
+      properties:
+        description:
+          type: string
+      oneOf:
+      - $ref: '#/components/schemas/PlatformUsersNotificationTargetConfig'
+      - $ref: '#/components/schemas/SlackNotificationTargetConfig'
+      - $ref: '#/components/schemas/MicrosoftTeamsNotificationTargetConfig'
+      discriminator:
+        propertyName: type
+        mapping:
+          PLATFORM_USERS: '#/components/schemas/PlatformUsersNotificationTargetConfig'
+          SLACK: '#/components/schemas/SlackNotificationTargetConfig'
+          MICROSOFT_TEAMS: '#/components/schemas/MicrosoftTeamsNotificationTargetConfig'
+    PlatformUsersNotificationTargetConfig:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+        description:
+          type: string
+        usersFilter:
+          $ref: '#/components/schemas/UsersFilter'
+    SlackNotificationTargetConfig:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+        description:
+          type: string
+        conversationType:
+          $ref: '#/components/schemas/SlackConversationType'
+        conversation:
+          $ref: '#/components/schemas/SlackConversation'
+    MicrosoftTeamsNotificationTargetConfig:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+        description:
+          type: string
+        webhookUrl:
+          type: string
+        channelName:
+          type: string
+        useOldApi:
+          type: boolean
+        id: {}
+        title:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+    SlackConversationType:
+      type: string
+      enum:
+      - DIRECT
+      - PUBLIC_CHANNEL
+      - PRIVATE_CHANNEL
+    SlackConversation:
+      type: object
+      required:
+      - type
+      - id
+      - name
+      properties:
+        type:
+          $ref: '#/components/schemas/SlackConversationType'
+        id:
+          type: string
+        name:
+          type: string
+        wholeName:
+          type: string
+        email:
+          type: string
+        title:
+          type: string
+    UsersFilter:
+      type: object
+      oneOf:
+      - $ref: '#/components/schemas/UserListFilter'
+      - $ref: '#/components/schemas/UserGroupListFilter'
+      - $ref: '#/components/schemas/CustomerUsersFilter'
+      - $ref: '#/components/schemas/UserRoleFilter'
+      - $ref: '#/components/schemas/TenantAdministratorsFilter'
+      - $ref: '#/components/schemas/AffectedTenantAdministratorsFilter'
+      - $ref: '#/components/schemas/SystemAdministratorsFilter'
+      - $ref: '#/components/schemas/AllUsersFilter'
+      - $ref: '#/components/schemas/OriginatorEntityOwnerUsersFilter'
+      - $ref: '#/components/schemas/AffectedUserFilter'
+      discriminator:
+        propertyName: type
+        mapping:
+          USER_LIST: '#/components/schemas/UserListFilter'
+          USER_GROUP_LIST: '#/components/schemas/UserGroupListFilter'
+          CUSTOMER_USERS: '#/components/schemas/CustomerUsersFilter'
+          USER_ROLE: '#/components/schemas/UserRoleFilter'
+          TENANT_ADMINISTRATORS: '#/components/schemas/TenantAdministratorsFilter'
+          AFFECTED_TENANT_ADMINISTRATORS: '#/components/schemas/AffectedTenantAdministratorsFilter'
+          SYSTEM_ADMINISTRATORS: '#/components/schemas/SystemAdministratorsFilter'
+          ALL_USERS: '#/components/schemas/AllUsersFilter'
+          ORIGINATOR_ENTITY_OWNER_USERS: '#/components/schemas/OriginatorEntityOwnerUsersFilter'
+          AFFECTED_USER: '#/components/schemas/AffectedUserFilter'
+    UserListFilter:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+        usersIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    UserGroupListFilter:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+        groupsIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    CustomerUsersFilter:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+        customerId:
+          type: string
+          format: uuid
+    UserRoleFilter:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+        rolesIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    TenantAdministratorsFilter:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+        tenantsIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        tenantProfilesIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    AffectedTenantAdministratorsFilter:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+    SystemAdministratorsFilter:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+    AllUsersFilter:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+    OriginatorEntityOwnerUsersFilter:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+    AffectedUserFilter:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
