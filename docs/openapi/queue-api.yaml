@@ -1,0 +1,287 @@
+#
+# SPDX-FileCopyrightText: Copyright ThingsBoard, Inc.
+# SPDX-License-Identifier: BUSL-1.1
+#
+openapi: 3.1.0
+info:
+  title: ThingsBoard REST API
+  description: ThingsBoard IoT platform REST API documentation.
+  contact:
+    name: ThingsBoard, Inc.
+    url: https://thingsboard.io
+    email: info@thingsboard.io
+  license:
+    name: Apache License Version 2.0
+    url: https://github.com/thingsboard/thingsboard/blob/master/LICENSE
+  version: 4.4.1
+tags:
+- name: queue-controller
+  description: Queue Controller
+paths:
+  /api/queues:
+    get:
+      tags:
+      - queue-controller
+      summary: Get Queues (getTenantQueuesByServiceType)
+      description: "Returns a page of queues registered in the platform. You can specify parameters to filter the results. The result is wrapped with PageData object that allows you to iterate over result set using pagination. See response schema for more details. \n\nAvailable for users with 'SYS_ADMIN' or 'TENANT_ADMIN' authority."
+      operationId: getTenantQueuesByServiceType
+      parameters:
+      - name: serviceType
+        in: query
+        description: Service type (implemented only for the TB-RULE-ENGINE)
+        required: true
+        schema:
+          type: string
+          enum:
+          - TB-RULE-ENGINE
+          - TB-CORE
+          - TB-TRANSPORT
+          - JS-EXECUTOR
+      - name: pageSize
+        in: query
+        description: Maximum amount of entities in a one page
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: page
+        in: query
+        description: Sequence number of page starting from 0
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: textSearch
+        in: query
+        description: The case insensitive 'substring' filter based on the queue name.
+        schema:
+          type: string
+      - name: sortProperty
+        in: query
+        description: Property of entity to sort by
+        schema:
+          type: string
+          enum:
+          - createdTime
+          - name
+          - topic
+      - name: sortOrder
+        in: query
+        description: Sort order. ASC (ASCENDING) or DESC (DESCENDING)
+        schema:
+          type: string
+          enum:
+          - ASC
+          - DESC
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageData_Queue'
+    post:
+      tags:
+      - queue-controller
+      summary: Create Or Update Queue (saveQueue)
+      description: "Create or update the Queue. When creating queue, platform generates Queue Id as [time-based UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier#Version_1_(date-time_and_MAC_address)). Specify existing Queue id to update the queue. Referencing non-existing Queue Id will cause 'Not Found' error.\n\nQueue name is unique in the scope of sysadmin. Remove 'id', 'tenantId' from the request body example (below) to create new Queue entity. \n\nAvailable for users with 'SYS_ADMIN' authority."
+      operationId: saveQueue
+      parameters:
+      - name: serviceType
+        in: query
+        description: Service type (implemented only for the TB-RULE-ENGINE)
+        required: true
+        schema:
+          type: string
+          enum:
+          - TB-RULE-ENGINE
+          - TB-CORE
+          - TB-TRANSPORT
+          - JS-EXECUTOR
+      requestBody:
+        description: A JSON value representing the queue.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Queue'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queue'
+  /api/queues/{queueId}:
+    get:
+      tags:
+      - queue-controller
+      summary: Get Queue (getQueueById)
+      description: "Fetch the Queue object based on the provided Queue Id. \n\nAvailable for users with 'SYS_ADMIN' or 'TENANT_ADMIN' authority."
+      operationId: getQueueById
+      parameters:
+      - name: queueId
+        in: path
+        description: A string value representing the queue id. For example, '784f394c-42b6-435a-983c-b7beff2784f9'
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queue'
+    delete:
+      tags:
+      - queue-controller
+      summary: Delete Queue (deleteQueue)
+      description: "Deletes the Queue. \n\nAvailable for users with 'SYS_ADMIN' authority."
+      operationId: deleteQueue
+      parameters:
+      - name: queueId
+        in: path
+        description: A string value representing the queue id. For example, '784f394c-42b6-435a-983c-b7beff2784f9'
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/queues/name/{queueName}:
+    get:
+      tags:
+      - queue-controller
+      summary: Get Queue (getQueueByName)
+      description: "Fetch the Queue object based on the provided Queue name. \n\nAvailable for users with 'SYS_ADMIN' or 'TENANT_ADMIN' authority."
+      operationId: getQueueByName
+      parameters:
+      - name: queueName
+        in: path
+        description: A string value representing the queue id. For example, 'Main'
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queue'
+components:
+  schemas:
+    PageData_Queue:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Queue'
+        totalPages:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        hasNext:
+          type: boolean
+    Queue:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/QueueId'
+        createdTime:
+          type: integer
+          format: int64
+        additionalInfo: {}
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        name:
+          type: string
+        topic:
+          type: string
+        pollInterval:
+          type: integer
+          format: int32
+        partitions:
+          type: integer
+          format: int32
+        consumerPerPartition:
+          type: boolean
+        packProcessingTimeout:
+          type: integer
+          format: int64
+        submitStrategy:
+          $ref: '#/components/schemas/SubmitStrategy'
+        processingStrategy:
+          $ref: '#/components/schemas/ProcessingStrategy'
+    QueueId:
+      type: object
+      required:
+      - entityType
+      - id
+      properties:
+        entityType:
+          type: string
+          enum:
+          - QUEUE
+        id:
+          type: string
+          format: uuid
+    TenantId:
+      type: object
+      required:
+      - entityType
+      - id
+      properties:
+        entityType:
+          type: string
+          enum:
+          - TENANT
+        id:
+          type: string
+          format: uuid
+    SubmitStrategy:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/SubmitStrategyType'
+        batchSize:
+          type: integer
+          format: int32
+    SubmitStrategyType:
+      type: string
+      enum:
+      - BURST
+      - BATCH
+      - SEQUENTIAL_BY_ORIGINATOR
+      - SEQUENTIAL_BY_TENANT
+      - SEQUENTIAL
+    ProcessingStrategy:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/ProcessingStrategyType'
+        retries:
+          type: integer
+          format: int32
+        failurePercentage:
+          type: number
+          format: double
+        pauseBetweenRetries:
+          type: integer
+          format: int64
+        maxPauseBetweenRetries:
+          type: integer
+          format: int64
+    ProcessingStrategyType:
+      type: string
+      enum:
+      - SKIP_ALL_FAILURES
+      - SKIP_ALL_FAILURES_AND_TIMED_OUT
+      - RETRY_ALL
+      - RETRY_FAILED
+      - RETRY_TIMED_OUT
+      - RETRY_FAILED_AND_TIMED_OUT
