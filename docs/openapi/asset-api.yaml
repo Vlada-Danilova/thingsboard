@@ -169,13 +169,19 @@ paths:
           description: Asset type
           schema:
             type: string
+        - name: textSearch
+          in: query
+          required: false
+          description: The case insensitive 'substring' filter based on the asset name.
+          schema:
+            type: string
         - name: sortProperty
           in: query
           required: false
           description: Property of entity to sort by
           schema:
             type: string
-            enum: [createdTime, name, type, label]
+            enum: [createdTime, name, type, label, customerTitle]
         - $ref: '#/components/parameters/sortOrder'
       responses:
         '200':
@@ -188,6 +194,119 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /api/customer/{customerId}/assets:
+    get:
+      tags: [Assets]
+      operationId: getCustomerAssets
+      summary: Get Customer Assets (getCustomerAssets)
+      description: >-
+        Returns a page of assets objects owned by customer. You can specify parameters to filter
+        the results. The result is wrapped with PageData object that allows you to iterate over
+        result set using pagination. See response schema for more details.
+
+
+        Security check is performed to verify that the user has 'READ' permission for the entity
+        (entities).
+      x-tb-stability: beta
+      parameters:
+        - $ref: '#/components/parameters/customerId'
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/page'
+        - name: type
+          in: query
+          required: false
+          description: Asset type
+          schema:
+            type: string
+        - name: textSearch
+          in: query
+          required: false
+          description: The case insensitive 'substring' filter based on the asset name.
+          schema:
+            type: string
+        - name: sortProperty
+          in: query
+          required: false
+          description: Property of entity to sort by
+          schema:
+            type: string
+            enum: [createdTime, name, type, label, customerTitle]
+        - $ref: '#/components/parameters/sortOrder'
+      responses:
+        '200':
+          description: A page of assets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDataAsset'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/customer/{customerId}/assetInfos:
+    get:
+      tags: [Assets]
+      operationId: getCustomerAssetInfos
+      summary: Get Customer Asset Infos (getCustomerAssetInfos)
+      description: >-
+        Returns a page of asset info objects owned by the specified customer. Asset Info is an
+        extension of the default Asset object that contains information about the owner name.
+        You can specify parameters to filter the results. The result is wrapped with PageData
+        object that allows you to iterate over result set using pagination. See response schema
+        for more details.
+
+
+        Available for users with 'TENANT_ADMIN' or 'CUSTOMER_USER' authority. Security check is
+        performed to verify that the user has 'READ' permission for the entity (entities).
+      x-tb-stability: beta
+      parameters:
+        - $ref: '#/components/parameters/customerId'
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/page'
+        - name: includeCustomers
+          in: query
+          required: false
+          description: >-
+            Include customer or sub-customer entities. For tenant administrator: when true,
+            includes entities for all customers; when false (default), only own entities are
+            returned. For customer user: when true, includes entities for all sub-customers.
+          schema:
+            type: boolean
+        - name: assetProfileId
+          in: query
+          required: false
+          description: A string value representing the asset profile id. For example, '784f394c-42b6-435a-983c-b7beff2784f9'
+          schema:
+            type: string
+        - name: textSearch
+          in: query
+          required: false
+          description: The case insensitive 'substring' filter based on the asset name.
+          schema:
+            type: string
+        - name: sortProperty
+          in: query
+          required: false
+          description: Property of entity to sort by
+          schema:
+            type: string
+            enum: [createdTime, name, type, label, customerTitle]
+        - $ref: '#/components/parameters/sortOrder'
+      responses:
+        '200':
+          description: A page of asset infos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDataAssetInfo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/asset/types:
     get:
       tags: [Assets]
@@ -223,6 +342,14 @@ components:
       in: path
       required: true
       description: A string value representing the asset id. For example, '784f394c-42b6-435a-983c-b7beff2784f9'
+      schema:
+        type: string
+        format: uuid
+    customerId:
+      name: customerId
+      in: path
+      required: true
+      description: A string value representing the customer id. For example, '784f394c-42b6-435a-983c-b7beff2784f9'
       schema:
         type: string
         format: uuid
@@ -413,6 +540,29 @@ components:
           readOnly: true
           items:
             $ref: '#/components/schemas/Asset'
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of available pages. Calculated based on the 'pageSize' request parameter and total number of entities that match search criteria
+          readOnly: true
+        totalElements:
+          type: integer
+          format: int64
+          description: Total number of elements in all available pages
+          readOnly: true
+        hasNext:
+          type: boolean
+          description: "'false' value indicates the end of the result set"
+          readOnly: true
+    PageDataAssetInfo:
+      type: object
+      properties:
+        data:
+          type: array
+          description: Array of the entities
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/AssetInfo'
         totalPages:
           type: integer
           format: int32
