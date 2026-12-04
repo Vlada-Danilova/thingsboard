@@ -1,0 +1,462 @@
+openapi: 3.1.0
+info:
+  title: ThingsBoard Asset API
+  version: 4.2.0
+  description: >-
+    Assets of a tenant, such as buildings, fields or vehicles. Maintained by the platform team:
+    the descriptions are written for the developer portal, so keep them when you change the file.
+  contact:
+    name: ThingsBoard platform team
+    url: https://thingsboard.io/docs/
+servers:
+  - url: https://demo.thingsboard.io
+    description: Live demo
+security:
+  - X-Authorization: []
+tags:
+  - name: Assets
+    description: Create, read, list and delete assets.
+paths:
+  /api/asset/{assetId}:
+    get:
+      tags: [Assets]
+      operationId: getAssetById
+      summary: Get Asset (getAssetById)
+      description: >-
+        Fetches an asset by its id. Tenant administrators get the assets of their tenant, customer
+        users the assets assigned to their customer. Needs the READ permission for the asset.
+      x-tb-stability: stable
+      parameters:
+        - $ref: '#/components/parameters/assetId'
+      responses:
+        '200':
+          description: The asset.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Assets]
+      operationId: deleteAsset
+      summary: Delete asset (deleteAsset)
+      description: >-
+        Deletes the asset and all its relations. Needs the DELETE permission for the asset.
+      x-tb-stability: stable
+      parameters:
+        - $ref: '#/components/parameters/assetId'
+      responses:
+        '200':
+          description: The asset is deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/asset/info/{assetId}:
+    get:
+      tags: [Assets]
+      operationId: getAssetInfoById
+      summary: Get Asset Info (getAssetInfoById)
+      description: >-
+        Fetches the asset with the name of its owner and its entity groups. Needs the READ
+        permission for the asset.
+      x-tb-stability: stable
+      parameters:
+        - $ref: '#/components/parameters/assetId'
+      responses:
+        '200':
+          description: The asset info.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetInfo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/asset:
+    post:
+      tags: [Assets]
+      operationId: saveAsset
+      summary: Create Or Update Asset (saveAsset)
+      description: >-
+        Creates an asset, or updates it when the body has the id of an existing asset. Leave out
+        'id' and 'tenantId' to create a new one. Needs the WRITE permission.
+      x-tb-stability: stable
+      parameters:
+        - name: entityGroupId
+          in: query
+          required: false
+          description: Id of the entity group to add the new asset to.
+          schema:
+            type: string
+            format: uuid
+        - name: entityGroupIds
+          in: query
+          required: false
+          description: Ids of the entity groups to add the new asset to, separated by comma.
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+        - name: nameConflictPolicy
+          in: query
+          required: false
+          description: What to do when an asset with the same name exists.
+          schema:
+            type: string
+            enum: [FAIL, UNIQUIFY]
+            default: FAIL
+        - name: uniquifySeparator
+          in: query
+          required: false
+          description: Separator of the suffix that the UNIQUIFY policy adds.
+          schema:
+            type: string
+            default: _
+        - name: uniquifyStrategy
+          in: query
+          required: false
+          description: How the UNIQUIFY policy makes the name unique.
+          schema:
+            type: string
+            enum: [RANDOM, INCREMENTAL]
+            default: RANDOM
+      requestBody:
+        required: true
+        description: A JSON value representing the asset.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Asset'
+      responses:
+        '200':
+          description: The saved asset.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/tenant/assets:
+    get:
+      tags: [Assets]
+      operationId: getTenantAssets
+      summary: Get Tenant Assets (getTenantAssets)
+      description: >-
+        Returns a page of the assets of the tenant. Only for tenant administrators.
+      x-tb-stability: stable
+      parameters:
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/page'
+        - name: type
+          in: query
+          required: false
+          description: Asset type
+          schema:
+            type: string
+        - name: sortProperty
+          in: query
+          required: false
+          description: Property of entity to sort by
+          schema:
+            type: string
+            enum: [createdTime, name, type, label]
+        - $ref: '#/components/parameters/sortOrder'
+      responses:
+        '200':
+          description: A page of assets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDataAsset'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/asset/types:
+    get:
+      tags: [Assets]
+      operationId: getAssetTypes
+      summary: Get Asset Types (getAssetTypes)
+      description: >-
+        Deprecated: use getAssetProfileNames of the asset profile API.
+      deprecated: true
+      x-tb-stability: deprecated
+      responses:
+        '200':
+          description: The asset types of the tenant.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EntitySubtype'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    X-Authorization:
+      type: apiKey
+      in: header
+      name: X-Authorization
+      description: 'JWT of the user, in the form "Bearer <token>".'
+  parameters:
+    assetId:
+      name: assetId
+      in: path
+      required: true
+      description: A string value representing the asset id. For example, '784f394c-42b6-435a-983c-b7beff2784f9'
+      schema:
+        type: string
+        format: uuid
+    pageSize:
+      name: pageSize
+      in: query
+      required: true
+      description: Maximum amount of entities in a one page
+      schema:
+        type: integer
+        format: int32
+    page:
+      name: page
+      in: query
+      required: true
+      description: Sequence number of page starting from 0
+      schema:
+        type: integer
+        format: int32
+    sortOrder:
+      name: sortOrder
+      in: query
+      required: false
+      description: Sort order. ASC (ASCENDING) or DESC (DESCENDING)
+      schema:
+        type: string
+        enum: [ASC, DESC]
+  responses:
+    BadRequest:
+      description: The request is not valid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ThingsboardErrorResponse'
+    Unauthorized:
+      description: The token is missing, expired or not valid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ThingsboardErrorResponse'
+    Forbidden:
+      description: The user has no permission for this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ThingsboardErrorResponse'
+    NotFound:
+      description: The requested item is not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ThingsboardErrorResponse'
+  schemas:
+    AssetId:
+      type: object
+      required: [id, entityType]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID of the entity, time-based UUID v1
+          example: 784f394c-42b6-435a-983c-b7beff2784f9
+        entityType:
+          type: string
+          enum: [ASSET]
+          example: ASSET
+    TenantId:
+      type: object
+      required: [id, entityType]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID of the entity, time-based UUID v1
+          example: 784f394c-42b6-435a-983c-b7beff2784f9
+        entityType:
+          type: string
+          enum: [TENANT]
+          example: TENANT
+    CustomerId:
+      type: object
+      required: [id, entityType]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID of the entity, time-based UUID v1
+          example: 784f394c-42b6-435a-983c-b7beff2784f9
+        entityType:
+          type: string
+          enum: [CUSTOMER]
+          example: CUSTOMER
+    AssetProfileId:
+      type: object
+      required: [id, entityType]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID of the entity, time-based UUID v1
+          example: 784f394c-42b6-435a-983c-b7beff2784f9
+        entityType:
+          type: string
+          enum: [ASSET_PROFILE]
+          example: ASSET_PROFILE
+    EntityId:
+      type: object
+      required: [id, entityType]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID of the entity, time-based UUID v1
+          example: 784f394c-42b6-435a-983c-b7beff2784f9
+        entityType:
+          type: string
+          description: The type of the entity, such as TENANT or CUSTOMER.
+          example: CUSTOMER
+    Asset:
+      type: object
+      required: [name]
+      properties:
+        id:
+          $ref: '#/components/schemas/AssetId'
+        createdTime:
+          type: integer
+          format: int64
+          description: Timestamp of the asset creation, in milliseconds
+          example: 1609459200000
+          readOnly: true
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        customerId:
+          $ref: '#/components/schemas/CustomerId'
+        ownerId:
+          $ref: '#/components/schemas/EntityId'
+        name:
+          type: string
+          description: Unique Asset Name in scope of Tenant
+          example: Empire State Building
+        type:
+          type: string
+          description: Asset type
+          example: Building
+        label:
+          type: string
+          description: Label that may be used in widgets
+          example: NY Building
+        assetProfileId:
+          $ref: '#/components/schemas/AssetProfileId'
+        externalId:
+          $ref: '#/components/schemas/AssetId'
+        version:
+          type: integer
+          format: int64
+        additionalInfo:
+          type: object
+          description: Additional parameters of the asset. May include 'description' and other properties.
+    EntityInfo:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/EntityId'
+        name:
+          type: string
+          description: Entity Name
+    AssetInfo:
+      allOf:
+        - $ref: '#/components/schemas/Asset'
+        - type: object
+          properties:
+            ownerName:
+              type: string
+              description: Owner name
+              readOnly: true
+            groups:
+              type: array
+              description: Groups
+              readOnly: true
+              items:
+                $ref: '#/components/schemas/EntityInfo'
+    PageDataAsset:
+      type: object
+      properties:
+        data:
+          type: array
+          description: Array of the entities
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/Asset'
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of available pages. Calculated based on the 'pageSize' request parameter and total number of entities that match search criteria
+          readOnly: true
+        totalElements:
+          type: integer
+          format: int64
+          description: Total number of elements in all available pages
+          readOnly: true
+        hasNext:
+          type: boolean
+          description: "'false' value indicates the end of the result set"
+          readOnly: true
+    EntitySubtype:
+      type: object
+      properties:
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        entityType:
+          type: string
+          example: ASSET
+        type:
+          type: string
+          example: Building
+    ThingsboardErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          format: int32
+          description: HTTP Response Status Code
+          example: 401
+        message:
+          type: string
+          description: Error message
+          example: Authentication failed
+        errorCode:
+          type: integer
+          format: int32
+          description: 'Platform error code: 2 general error, 10 authentication failed, 11 JWT token expired, 15 credentials expired, 20 permission denied, 30 invalid arguments, 31 bad request params, 32 item not found, 33 too many requests, 34 too many updates, 40 subscription violation'
+          example: 10
+        timestamp:
+          type: integer
+          format: int64
+          description: Timestamp
+          readOnly: true
